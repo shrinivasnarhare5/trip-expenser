@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Trip Expenser",
+    "slug": "trip-expenser",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "trip-expenser",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.tripexpenser.app"
+    },
+    "android": {
+      "package": "com.tripexpenser.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "aba977ed-39a1-48a4-8096-3b0ffd5095ce"
+      }
+    },
+    "owner": "shrinivasnarhare"
+  }
+}

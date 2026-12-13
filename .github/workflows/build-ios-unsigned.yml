@@ -1,0 +1,58 @@
+name: Build unsigned iOS IPA
+
+# Manual-trigger workflow: builds an UNSIGNED .ipa on a GitHub macOS runner.
+# The .ipa cannot be installed directly — it must be re-signed with a free
+# Apple ID via SideStore/AltStore/Sideloadly before installing on an iPhone
+# (7-day refresh / 3-app limits apply). See IOS_SETUP.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Generate iOS project (expo prebuild)
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Build unsigned archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKSPACE=$(ls ios/*.xcworkspace | head -n 1)
+          echo "Workspace: $WORKSPACE"
+          xcodebuild -list -workspace "$WORKSPACE" -json > schemes.json
+          SCHEME=$(python3 -c "import json; d=json.load(open('schemes.json')); print(d['workspace']['schemes'][0])")
+          echo "Scheme: $SCHEME"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release -sdk iphoneos -archivePath "$PWD/build/$SCHEME.xcarchive" archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -R build/$SCHEME.xcarchive/Products/Applications/*.app Payload/
+          zip -qry trip-expenser-unsigned.ipa Payload
+          ls -lh trip-expenser-unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trip-expenser-unsigned-ipa
+          path: trip-expenser-unsigned.ipa
+          retention-days: 7
+          if-no-files-found: error
