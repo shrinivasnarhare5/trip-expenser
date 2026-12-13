@@ -41,7 +41,8 @@ jobs:
           WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print | head -n 1)
           echo "Workspace: $WORKSPACE"
           xcodebuild -list -workspace "$WORKSPACE" -json > schemes.json
-          SCHEME=$(python3 -c "import json; d=json.load(open('schemes.json')); print(d['workspace']['schemes'][0])")
+          BASE=$(basename "$WORKSPACE" .xcworkspace)
+          SCHEME=$(BASE="$BASE" python3 -c "import json,os; s=json.load(open('schemes.json'))['workspace']['schemes']; b=os.environ['BASE']; print(b if b in s else s[0])")
           echo "Scheme: $SCHEME"
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release -sdk iphoneos -archivePath "$PWD/build/$SCHEME.xcarchive" archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir -p Payload
